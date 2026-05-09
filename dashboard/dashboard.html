@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orca-dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+  :root {
+    --bg:        #080c14;
+    --panel:     #0d1520;
+    --border:    #1a2d45;
+    --accent:    #00c8ff;
+    --accent2:   #ff4444;
+    --dim:       #3a5a7a;
+    --text:      #c8e0f0;
+    --text-dim:  #4a6a8a;
+    --green:     #00ff88;
+    --yellow:    #ffd700;
+    --orange:    #ff8c00;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-disp: 'Orbitron', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    height: 100vh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 52px 1fr 28px;
+    grid-template-columns: 230px 1fr 230px;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,200,255,0.012) 2px, rgba(0,200,255,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────────────────── */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, #0d1520 0%, #091018 50%, #0d1520 100%);
+  }
+  .logo {
+    font-family: var(--font-disp);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,200,255,0.5);
+  }
+  .logo span { color: var(--text-dim); font-weight: 400; }
+  #clock {
+    font-family: var(--font-disp);
+    font-size: 14px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: blink 1s infinite;
+    display: inline-block;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .status-dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); animation: none; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── FOOTER ─────────────────────────────────────────────────────── */
+  footer {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    background: var(--panel);
+    gap: 16px;
+  }
+  #footer-log {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-dim);
+  }
+
+  /* ── PANELS ─────────────────────────────────────────────────────── */
+  .panel-left, .panel-right {
+    background: var(--panel);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .panel-left  { border-right: 1px solid var(--border); }
+  .panel-right { border-left:  1px solid var(--border); }
+  .panel-center { position: relative; background: #050810; display:flex; flex-direction:column; }
+
+  /* ── SECTION / METRIC ────────────────────────────────────────────── */
+  .section-label {
+    font-family: var(--font-disp);
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+    margin-bottom: 0px;
+    flex-shrink: 0;
+  }
+  .metric { display: flex; flex-direction: column; gap: 2px; }
+  .metric-label { font-size: 9px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+  .metric-value {
+    font-family: var(--font-disp);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 12px rgba(0,200,255,0.4);
+    transition: color 0.4s ease;
+    letter-spacing: 1px;
+  }
+  .metric-value.small  { font-size: 14px; }
+  .metric-value.medium { font-size: 17px; }
+  .metric-unit { font-size: 10px; color: var(--text-dim); }
+
+  /* ── STATUS BADGE ────────────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    font-family: var(--font-disp);
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    font-weight: 700;
+  }
+  .badge-normal   { color: var(--green);  border-color: var(--green);  text-shadow: 0 0 8px var(--green); }
+  .badge-failsafe { color: var(--accent2); border-color: var(--accent2); text-shadow: 0 0 8px var(--accent2); animation: blink 0.7s infinite; }
+  .badge-unknown  { color: var(--text-dim); border-color: var(--dim); }
+  .badge-stale    { color: var(--yellow); border-color: var(--yellow); text-shadow: 0 0 8px var(--yellow); animation: blink 1.5s infinite; }
+
+  /* ── HORIZONTAL PAIR ─────────────────────────────────────────────── */
+  .h-pair { display: flex; gap: 10px; }
+  .h-pair .metric { flex: 1; }
+
+  /* ── BAR ─────────────────────────────────────────────────────────── */
+  .bar-track {
+    width: 100%; height: 5px;
+    background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 2px;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.5s ease, background 0.5s ease;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+  }
+
+  /* ── RSSI/SNR bars ───────────────────────────────────────────────── */
+  .rssi-bar { background: linear-gradient(90deg, #ff4444, #ffd700, #00ff88); }
+  .snr-bar  { background: linear-gradient(90deg, #ffd700, #00c8ff); }
+
+  /* ── MOTOR/RUDDER bars ────────────────────────────────────────────── */
+  .ctrl-bar-wrap {
+    display: flex; flex-direction: column; gap: 3px; margin-top: 2px;
+  }
+  .ctrl-bar-track {
+    width: 100%; height: 6px; background: var(--border); border-radius: 3px;
+    position: relative; overflow: hidden;
+  }
+  .ctrl-center-line {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+    background: var(--dim); z-index: 1;
+  }
+  .ctrl-bar-fill {
+    position: absolute; top: 0; bottom: 0;
+    border-radius: 3px;
+    transition: left 0.4s ease, width 0.4s ease, background 0.4s ease;
+  }
+
+  /* ── IMU ─────────────────────────────────────────────────────────── */
+  .imu-row { display: flex; flex-direction: column; gap: 2px; }
+  .imu-bar-track { width: 100%; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .imu-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── SURVIVAL PANEL ──────────────────────────────────────────────── */
+  .survival-block {
+    background: rgba(255,68,68,0.05);
+    border: 1px solid rgba(255,68,68,0.2);
+    border-radius: 5px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .survival-block .section-label { border-color: rgba(255,68,68,0.3); }
+
+  /* ── LOG ─────────────────────────────────────────────────────────── */
+  #log-panel {
+    height: 120px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow-y: auto;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .log-entry {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .log-entry.log-err { color: var(--accent2); }
+  .log-entry.log-ack { color: var(--text-dim); }
+  .log-entry.log-unk { color: var(--yellow); }
+
+  /* ── TRACK INFO ───────────────────────────────────────────────────── */
+  .track-info { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+
+  /* ── MAP / GAUGES ────────────────────────────────────────────────── */
+  #no-gps {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    font-family: var(--font-disp);
+    color: var(--text-dim); font-size: 13px; letter-spacing: 3px;
+  }
+  #no-gps .spinner {
+    width: 40px; height: 40px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #map { width: 100%; flex: 1; background: #050810; display:none; }
+
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #compass-svg { width: 170px; height: 170px; display: block; margin: 0 auto; }
+  #speed-svg { width: 190px; height: 108px; overflow: visible; }
+
+  /* ── SCROLLBAR ───────────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--panel); }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">ORCA<span>DASHBOARD</span></div>
+  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+    <span class="status-dot" id="dot"></span>
+    <span id="status-text" style="font-size:11px;letter-spacing:2px;color:var(--text-dim)">KOBLER TIL…</span>
+  </div>
+  <div id="clock">--:--:--</div>
+</header>
+
+<!-- LEFT PANEL -->
+<aside class="panel-left">
+
+  <!-- BÅTSTATUS -->
+  <div class="section-label">Båtstatus</div>
+
+  <div class="metric">
+    <div class="metric-label">Modus</div>
+    <div id="mode-badge"><span class="badge badge-unknown">UKJENT</span></div>
+  </div>
+
+  <div class="metric">
+    <div class="metric-label">Siste pakke</div>
+    <div class="metric-value small" id="age-val">–</div>
+  </div>
+
+  <div class="h-pair">
+    <div class="metric">
+      <div class="metric-label">SEQ</div>
+      <div class="metric-value small" id="seq-val">–</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Bat. (mV)</div>
+      <div class="metric-value small" id="bat-val">–</div>
+    </div>
+  </div>
+
+  <!-- GPS -->
+  <div class="section-label" style="margin-top:4px;">GPS</div>
+
+  <div class="h-pair">
+    <div class="metric">
+      <div class="metric-label">Sats</div>
+      <div class="metric-value" id="sats-val">0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Høyde</div>
+      <div class="metric-value medium" id="alt-val">–</div>
+      <div class="metric-unit">m</div>
+    </div>
+  </div>
+
+  <div class="metric">
+    <div class="metric-label">Breddegrad</div>
+    <div class="metric-value small" id="lat-val">–</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Lengdegrad</div>
+    <div class="metric-value small" id="lon-val">–</div>
+  </div>
+  <div class="track-info" id="track-info">Spor: 0 punkter</div>
+
+  <!-- KONTROLL -->
+  <div class="section-label" style="margin-top:4px;">Kontroll</div>
+
+  <div class="metric">
+    <div class="metric-label">Motor</div>
+    <div style="display:flex;align-items:baseline;gap:6px;">
+      <div class="metric-value small" id="motor-val">0</div>
+      <div class="metric-unit">%</div>
+    </div>
+    <div class="ctrl-bar-wrap">
+      <div class="ctrl-bar-track">
+        <div class="ctrl-center-line"></div>
+        <div class="ctrl-bar-fill" id="motor-bar" style="left:50%;width:0%;background:var(--accent)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metric">
+    <div class="metric-label">Ror</div>
+    <div style="display:flex;align-items:baseline;gap:6px;">
+      <div class="metric-value small" id="rudder-val">0</div>
+    </div>
+    <div class="ctrl-bar-wrap">
+      <div class="ctrl-bar-track">
+        <div class="ctrl-center-line"></div>
+        <div class="ctrl-bar-fill" id="rudder-bar" style="left:50%;width:0%;background:var(--green)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VANNSENSOR -->
+  <div class="section-label" style="margin-top:4px;">Vannsensor</div>
+  <div class="h-pair">
+    <div class="metric">
+      <div class="metric-label">Rå verdi</div>
+      <div class="metric-value medium" id="water-val">–</div>
+    </div>
+    <div class="metric" style="justify-content:flex-end;">
+      <div style="font-size:9px;color:var(--text-dim);letter-spacing:1px;" id="water-status">–</div>
+    </div>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="water-bar" style="width:0%;background:linear-gradient(90deg,#00c8ff,#ff4444)"></div></div>
+
+</aside>
+
+<!-- CENTER: MAP on top, then graphs strip -->
+<main class="panel-center">
+  <div id="no-gps" style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+    <div class="spinner" style="width:40px;height:40px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;"></div>
+    <div style="font-family:var(--font-disp);color:var(--text-dim);font-size:13px;letter-spacing:3px;">VENTER PÅ GPS-SIGNAL</div>
+  </div>
+  <div id="map"></div>
+
+  <!-- MINI CHARTS STRIP -->
+  <div style="height:130px;background:var(--panel);border-top:1px solid var(--border);display:flex;gap:0;flex-shrink:0;">
+    <div class="chart-pane" style="flex:1;border-right:1px solid var(--border);padding:6px 8px;display:flex;flex-direction:column;gap:4px;">
+      <div style="font-family:var(--font-disp);font-size:7px;letter-spacing:2px;color:var(--text-dim);">RSSI / SNR</div>
+      <canvas id="chart-rssi" style="flex:1;"></canvas>
+    </div>
+    <div class="chart-pane" style="flex:1;border-right:1px solid var(--border);padding:6px 8px;display:flex;flex-direction:column;gap:4px;">
+      <div style="font-family:var(--font-disp);font-size:7px;letter-spacing:2px;color:var(--text-dim);">VANN / FART</div>
+      <canvas id="chart-water" style="flex:1;"></canvas>
+    </div>
+    <div class="chart-pane" style="flex:1;padding:6px 8px;display:flex;flex-direction:column;gap:4px;">
+      <div style="font-family:var(--font-disp);font-size:7px;letter-spacing:2px;color:var(--text-dim);">MOTOR / ROR</div>
+      <canvas id="chart-ctrl" style="flex:1;"></canvas>
+    </div>
+  </div>
+</main>
+
+<!-- RIGHT PANEL -->
+<aside class="panel-right">
+
+  <!-- KOMPASS -->
+  <div class="section-label">Kompass / Heading</div>
+  <div class="gauge-wrap">
+    <svg id="compass-svg" viewBox="0 0 180 180">
+      <circle cx="90" cy="90" r="82" fill="#0a1520" stroke="#1a3050" stroke-width="2"/>
+      <g id="compass-ticks"></g>
+      <text x="90" y="20"  text-anchor="middle" font-family="Orbitron,sans-serif" font-size="11" fill="#ff4444" font-weight="700">N</text>
+      <text x="90" y="168" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="11" fill="#4a6a8a">S</text>
+      <text x="168" y="94" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="11" fill="#4a6a8a">Ø</text>
+      <text x="12"  y="94" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="11" fill="#4a6a8a">V</text>
+      <text x="148" y="42"  text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a4a6a">NØ</text>
+      <text x="148" y="148" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a4a6a">SØ</text>
+      <text x="32"  y="148" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a4a6a">SV</text>
+      <text x="32"  y="42"  text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a4a6a">NV</text>
+      <g id="needle" transform="rotate(0,90,90)">
+        <polygon points="90,20 84,90 96,90" fill="#ff4444" opacity="0.9"/>
+        <polygon points="90,160 84,90 96,90" fill="#2a4a6a"/>
+        <circle cx="90" cy="90" r="6" fill="#0d1520" stroke="#00c8ff" stroke-width="1.5"/>
+      </g>
+      <text id="compass-text" x="90" y="144" text-anchor="middle"
+            font-family="Orbitron,sans-serif" font-size="12" fill="#00c8ff" font-weight="700">000°</text>
+      <text id="course-text" x="90" y="155" text-anchor="middle"
+            font-family="Share Tech Mono,monospace" font-size="9" fill="#4a6a8a">COG: 000°</text>
+    </svg>
+  </div>
+
+  <!-- FART -->
+  <div class="section-label">Hastighet</div>
+  <div class="gauge-wrap">
+    <svg id="speed-svg" viewBox="0 0 196 108">
+      <defs>
+        <linearGradient id="arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="#f44"/>
+          <stop offset="33%"  stop-color="#fd0"/>
+          <stop offset="66%"  stop-color="#0f8"/>
+          <stop offset="100%" stop-color="#0cf"/>
+        </linearGradient>
+      </defs>
+      <path d="M 18 103 A 80 80 0 0 1 178 103" fill="none" stroke="#1a2d45" stroke-width="12" stroke-linecap="round"/>
+      <path id="speed-arc" d="M 18 103 A 80 80 0 0 1 178 103" fill="none"
+            stroke="url(#arc-grad)" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="251" stroke-dashoffset="251"
+            style="transition:stroke-dashoffset 0.5s ease"/>
+      <line id="speed-needle" x1="98" y1="103" x2="98" y2="33"
+            stroke="#ffffff" stroke-width="2" stroke-linecap="round"
+            style="transform-origin:98px 103px;transform:rotate(0deg);transition:transform 0.5s ease"/>
+      <circle cx="98" cy="103" r="5" fill="#0d1520" stroke="#00c8ff" stroke-width="1.5"/>
+      <text id="speed-text" x="98" y="86" text-anchor="middle"
+            font-family="Orbitron,sans-serif" font-size="18" fill="#00c8ff" font-weight="700">0.0</text>
+      <text x="98" y="98" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="9" fill="#4a6a8a">m/s</text>
+      <text x="12"  y="108" font-family="Share Tech Mono,monospace" font-size="8" fill="#4a6a8a" text-anchor="middle">0</text>
+      <text x="98"  y="26"  font-family="Share Tech Mono,monospace" font-size="8" fill="#4a6a8a" text-anchor="middle">5</text>
+      <text x="184" y="108" font-family="Share Tech Mono,monospace" font-size="8" fill="#4a6a8a" text-anchor="middle">10</text>
+    </svg>
+  </div>
+
+  <!-- SIGNAL -->
+  <div class="section-label">LoRa Signal</div>
+  <div class="h-pair">
+    <div class="metric">
+      <div class="metric-label">RSSI</div>
+      <div class="metric-value small" id="rssi-val">–</div>
+      <div class="metric-unit">dBm</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">SNR</div>
+      <div class="metric-value small" id="snr-val">–</div>
+      <div class="metric-unit">dB</div>
+    </div>
+  </div>
+  <div class="bar-track"><div class="bar-fill rssi-bar" id="rssi-bar" style="width:0%"></div></div>
+  <div class="bar-track" style="margin-top:3px;"><div class="bar-fill snr-bar" id="snr-bar" style="width:0%"></div></div>
+
+  <!-- GYROSKOP -->
+  <div class="section-label" style="margin-top:4px;">Gyroskop</div>
+  <div style="display:flex;flex-direction:column;align-items:center;">
+    <svg id="gyro-svg" viewBox="0 0 180 150" width="190" height="150">
+      <circle cx="90" cy="78" r="66" fill="#0a1520" stroke="#1a3050" stroke-width="2"/>
+      <line x1="26" y1="78" x2="154" y2="78" stroke="#1a3050" stroke-width="1" stroke-dasharray="4,4"/>
+      <circle cx="90" cy="78" r="3" fill="#00c8ff" opacity="0.4"/>
+      <g id="gyro-boat" transform="rotate(0,90,78)">
+        <rect x="22" y="75" width="136" height="5" rx="2" fill="#1a4a6a" opacity="0.5"/>
+        <ellipse cx="90" cy="68" rx="36" ry="9" fill="#00c8ff" opacity="0.85"/>
+        <line x1="90" y1="59" x2="90" y2="36" stroke="#00c8ff" stroke-width="2.5"/>
+        <line x1="76" y1="46" x2="104" y2="46" stroke="#00c8ff" stroke-width="1.5"/>
+        <polygon points="90,36 90,44 100,40" fill="#ff4444" opacity="0.9"/>
+      </g>
+      <text id="gyro-roll-text" x="90" y="130" text-anchor="middle"
+            font-family="Orbitron,sans-serif" font-size="10" fill="#00c8ff" font-weight="700">Roll: 0.0°</text>
+      <text id="gyro-pitch-text" x="90" y="143" text-anchor="middle"
+            font-family="Share Tech Mono,monospace" font-size="9" fill="#4a6a8a">Pitch: 0.0°</text>
+    </svg>
+  </div>
+
+  <div class="imu-row">
+    <div class="metric-label" style="font-size:8px;letter-spacing:1px;color:var(--text-dim);">Roll / Pitch / Yaw</div>
+    <div style="display:flex;gap:6px;font-size:9px;color:var(--accent);font-family:var(--font-disp);">
+      <span id="roll-val">0.0°</span>
+      <span style="color:var(--dim);">/</span>
+      <span id="pitch-val">0.0°</span>
+      <span style="color:var(--dim);">/</span>
+      <span id="yaw-val">0.0°</span>
+    </div>
+    <div class="imu-bar-track" style="margin-top:2px;"><div class="imu-bar-fill" id="roll-bar" style="width:50%"></div></div>
+  </div>
+
+  <!-- SURVIVAL -->
+  <div class="section-label" style="margin-top:4px;color:rgba(255,100,100,0.7);border-color:rgba(255,68,68,0.2)">Survival</div>
+  <div class="survival-block">
+    <div class="h-pair">
+      <div class="metric">
+        <div class="metric-label" style="font-size:8px;">Modus</div>
+        <div class="metric-value small" id="surv-mode">–</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label" style="font-size:8px;">Sats</div>
+        <div class="metric-value small" id="surv-sats">–</div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-label" style="font-size:8px;">Siste pakke</div>
+      <div style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);" id="surv-age">–</div>
+    </div>
+    <div class="h-pair">
+      <div class="metric">
+        <div class="metric-label" style="font-size:8px;">RSSI</div>
+        <div style="font-size:11px;color:var(--accent);font-family:var(--font-mono);" id="surv-rssi">–</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label" style="font-size:8px;">Vann</div>
+        <div style="font-size:11px;color:var(--accent);font-family:var(--font-mono);" id="surv-water">–</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="section-label" style="margin-top:4px;">Logg (ACK/ERR/UNK)</div>
+  <div id="log-panel"></div>
+
+</aside>
+
+<!-- FOOTER -->
+<footer>
+  <span>ORCA-DASHBOARD v3.0 &nbsp;·&nbsp; WebSocket: ws://127.0.0.1:5000/ws &nbsp;·&nbsp; COM8 @ 115200 baud</span>
+  <div id="footer-log">–</div>
+  <div id="ack-count" style="flex-shrink:0;color:var(--text-dim);">ACK: 0</div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// KOMPASS-TICKS
+// ═══════════════════════════════════════════════════════
+(function(){
+  const g = document.getElementById('compass-ticks');
+  for (let i = 0; i < 72; i++) {
+    const angle = i * 5;
+    const rad   = (angle - 90) * Math.PI / 180;
+    const major = i % 9 === 0;
+    const r1 = major ? 68 : 71, r2 = 78;
+    const x1 = 90 + r1*Math.cos(rad), y1 = 90 + r1*Math.sin(rad);
+    const x2 = 90 + r2*Math.cos(rad), y2 = 90 + r2*Math.sin(rad);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke', major ? '#3a6a9a' : '#1a3050');
+    line.setAttribute('stroke-width', major ? '1.5' : '0.8');
+    g.appendChild(line);
+  }
+})();
+
+// ═══════════════════════════════════════════════════════
+// KLOKKE
+// ═══════════════════════════════════════════════════════
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+}, 1000);
+
+// ═══════════════════════════════════════════════════════
+// MINI-CHARTS (canvas 2D, ingen ekstern lib)
+// ═══════════════════════════════════════════════════════
+const MAX_HIST = 80;
+const history = {
+  rssi:  [], snr:   [],
+  water: [], speed: [],
+  motor: [], rudder:[]
+};
+
+function pushHistory(key, val) {
+  history[key].push(val);
+  if (history[key].length > MAX_HIST) history[key].shift();
+}
+
+function drawChart(canvasId, datasets) {
+  // datasets: [{data, color, minVal, maxVal}]
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width  = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(26,45,69,0.6)';
+  ctx.lineWidth = 1;
+  for (let y = 0; y <= 3; y++) {
+    const yp = H * y / 3;
+    ctx.beginPath(); ctx.moveTo(0,yp); ctx.lineTo(W,yp); ctx.stroke();
+  }
+
+  datasets.forEach(({data, color, minVal, maxVal}) => {
+    if (data.length < 2) return;
+    const range = maxVal - minVal || 1;
+    const step  = W / (MAX_HIST - 1);
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 1.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur  = 4;
+    data.forEach((v, i) => {
+      const x  = (i + MAX_HIST - data.length) * step;
+      const y  = H - ((v - minVal) / range) * H;
+      i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+}
+
+function renderCharts() {
+  drawChart('chart-rssi', [
+    {data: history.rssi,  color:'#ff4444', minVal:-130, maxVal:-30},
+    {data: history.snr,   color:'#00c8ff', minVal:-5,   maxVal:15}
+  ]);
+  drawChart('chart-water', [
+    {data: history.water, color:'#00ff88', minVal:0, maxVal:1023},
+    {data: history.speed.map(v=>v*100), color:'#ffd700', minVal:0, maxVal:1000}
+  ]);
+  drawChart('chart-ctrl', [
+    {data: history.motor,  color:'#00c8ff', minVal:-100, maxVal:100},
+    {data: history.rudder, color:'#00ff88', minVal:-100, maxVal:100}
+  ]);
+}
+
+setInterval(renderCharts, 200);
+
+// ═══════════════════════════════════════════════════════
+// KART
+// ═══════════════════════════════════════════════════════
+let map          = null;
+let boatMarker   = null;
+let survivalMarker = null;
+let trackLine    = null;
+let trackPoints  = [];
+let mapReady     = false;
+
+// Lagrer siste kjente posisjoner så vi alltid kan (re)plassere markørene
+let lastBoatLL     = null;
+let lastSurvivalLL = null;
+
+function ensureMap(lat, lon) {
+  if (mapReady) return;
+  const noGps = document.getElementById('no-gps');
+  const mapEl = document.getElementById('map');
+  noGps.style.display = 'none';
+  mapEl.style.display = 'block';
+  mapEl.style.flex    = '1';
+
+  map = L.map('map', {zoomControl:true, attributionControl:false}).setView([lat, lon], 14);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:19}).addTo(map);
+  trackLine = L.polyline([], {color:'#00c8ff', weight:2, opacity:0.6}).addTo(map);
+  mapReady  = true;
+  setTimeout(() => map.invalidateSize(), 150);
+}
+
+function ensureBoatMarker(lat, lon) {
+  if (boatMarker) {
+    boatMarker.setLatLng([lat, lon]);
+    return;
+  }
+  const icon = L.divIcon({
+    html: '<div style="width:14px;height:14px;background:#00c8ff;border:2px solid white;border-radius:50%;box-shadow:0 0 10px #00c8ff;"></div>',
+    iconSize:[14,14], iconAnchor:[7,7], className:''
+  });
+  boatMarker = L.marker([lat, lon], {icon, zIndexOffset:10})
+    .addTo(map)
+    .bindTooltip('Båt', {permanent:false, direction:'top'});
+}
+
+function ensureSurvivalMarker(lat, lon) {
+  if (survivalMarker) {
+    survivalMarker.setLatLng([lat, lon]);
+    return;
+  }
+  const icon = L.divIcon({
+    html: '<div style="text-align:center;line-height:1;">'
+        + '<div style="width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid #ff4444;margin:0 auto;filter:drop-shadow(0 0 5px #ff4444);"></div>'
+        + '<div style="font-family:Share Tech Mono,monospace;font-size:8px;color:#ff4444;letter-spacing:1px;margin-top:1px;">SURV</div>'
+        + '</div>',
+    iconSize:[18,26], iconAnchor:[9,16], className:''
+  });
+  survivalMarker = L.marker([lat, lon], {icon, zIndexOffset:5})
+    .addTo(map)
+    .bindTooltip('Survival', {permanent:false, direction:'top'});
+}
+
+function updateBoatMap(lat, lon) {
+  if (!isValidLatLon(lat, lon)) return;
+  lastBoatLL = [lat, lon];
+  ensureMap(lat, lon);
+  ensureBoatMarker(lat, lon);
+  trackPoints.push([lat, lon]);
+  if (trackPoints.length > 500) trackPoints.shift();
+  trackLine.setLatLngs(trackPoints);
+  map.panTo([lat, lon], {animate:true, duration:0.5});
+  document.getElementById('track-info').textContent = 'Spor: ' + trackPoints.length + ' punkter';
+  if (survivalMarker && !map.hasLayer(survivalMarker)) {
+    survivalMarker.addTo(map);
+  }
+}
+
+function isValidLatLon(lat, lon) {
+  return (
+    typeof lat === 'number' && typeof lon === 'number' &&
+    isFinite(lat) && isFinite(lon) &&
+    lat >= -90  && lat <= 90 &&
+    lon >= -180 && lon <= 180 &&
+    !(lat === 0 && lon === 0)
+  );
+}
+
+function updateSurvivalMap(lat, lon) {
+  if (!isValidLatLon(lat, lon)) return;
+  lastSurvivalLL = [lat, lon];
+  ensureMap(lat, lon);
+  ensureSurvivalMarker(lat, lon);
+  if (boatMarker && !map.hasLayer(boatMarker)) {
+    boatMarker.addTo(map);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// HASTIGHETSMÅLER
+// ═══════════════════════════════════════════════════════
+function updateSpeed(speed) {
+  const pct = Math.min(speed / 10, 1);
+  document.getElementById('speed-arc').style.strokeDashoffset = 251 * (1 - pct);
+  document.getElementById('speed-needle').style.transform = `rotate(${-90 + pct*180}deg)`;
+  document.getElementById('speed-text').textContent = speed.toFixed(1);
+}
+
+// ═══════════════════════════════════════════════════════
+// KOMPASS
+// ═══════════════════════════════════════════════════════
+function updateCompass(heading, course) {
+  document.getElementById('needle').setAttribute('transform', `rotate(${heading},90,90)`);
+  document.getElementById('compass-text').textContent = `${Math.round(heading).toString().padStart(3,'0')}°`;
+  document.getElementById('course-text').textContent  = `COG: ${Math.round(course).toString().padStart(3,'0')}°`;
+}
+
+// ═══════════════════════════════════════════════════════
+// GYROSKOP
+// ═══════════════════════════════════════════════════════
+function updateGyro(roll, pitch) {
+  const ty = Math.max(-20, Math.min(20, pitch * 0.35));
+  document.getElementById('gyro-boat').setAttribute('transform', `rotate(${roll},90,78) translate(0,${ty})`);
+  document.getElementById('gyro-roll-text').textContent  = `Roll: ${roll.toFixed(1)}°`;
+  document.getElementById('gyro-pitch-text').textContent = `Pitch: ${pitch.toFixed(1)}°`;
+}
+
+// ═══════════════════════════════════════════════════════
+// KONTROLLBARS (motor/rudder: -100..100 → 0..100%)
+// ═══════════════════════════════════════════════════════
+function updateCtrlBar(barId, value, range) {
+  const bar = document.getElementById(barId);
+  const pct = Math.abs(value) / range * 50;
+  if (value >= 0) {
+    bar.style.left  = '50%';
+    bar.style.width = pct + '%';
+    bar.style.background = value > 0 ? '#00c8ff' : 'transparent';
+  } else {
+    bar.style.left  = (50 - pct) + '%';
+    bar.style.width = pct + '%';
+    bar.style.background = '#ff8c00';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RSSI/SNR BARS  (RSSI: -130..-30, SNR: -5..15)
+// ═══════════════════════════════════════════════════════
+function updateSignal(rssi, snr) {
+  const rssiPct = Math.min(Math.max((rssi - (-130)) / 100 * 100, 0), 100);
+  const snrPct  = Math.min(Math.max((snr  - (-5))   / 20  * 100, 0), 100);
+  document.getElementById('rssi-val').textContent = rssi;
+  document.getElementById('snr-val').textContent  = snr.toFixed(2);
+  document.getElementById('rssi-bar').style.width = rssiPct + '%';
+  document.getElementById('snr-bar').style.width  = snrPct  + '%';
+  const rssiEl = document.getElementById('rssi-val');
+  rssiEl.style.color = rssi > -70 ? 'var(--green)' : rssi > -100 ? 'var(--yellow)' : 'var(--accent2)';
+}
+
+// ═══════════════════════════════════════════════════════
+// VANNSENSOR
+// ═══════════════════════════════════════════════════════
+function updateWater(water) {
+  document.getElementById('water-val').textContent = water;
+  const pct = Math.min(water / 1023 * 100, 100);
+  document.getElementById('water-bar').style.width = pct + '%';
+  const status = water > 700 ? '⚠ HØYT' : water > 400 ? 'MIDDELS' : 'LAVT';
+  const statusEl = document.getElementById('water-status');
+  statusEl.textContent  = status;
+  statusEl.style.color  = water > 700 ? 'var(--accent2)' : water > 400 ? 'var(--yellow)' : 'var(--text-dim)';
+}
+
+// ═══════════════════════════════════════════════════════
+// PAKKEALDER
+// ═══════════════════════════════════════════════════════
+let lastBoatAt     = null;
+let lastSurvivalAt = null;
+
+function ageString(ts) {
+  if (!ts) return '–';
+  const sec = ((Date.now() - ts) / 1000).toFixed(0);
+  return sec < 60 ? `${sec}s siden` : `${Math.floor(sec/60)}m ${sec%60}s siden`;
+}
+
+setInterval(() => {
+  document.getElementById('age-val').textContent  = ageString(lastBoatAt);
+  document.getElementById('surv-age').textContent = ageString(lastSurvivalAt);
+
+  // Stale badge
+  if (lastBoatAt && Date.now() - lastBoatAt > 10000) {
+    const badge = document.getElementById('mode-badge');
+    if (!badge.querySelector('.badge-stale')) {
+      badge.innerHTML = '<span class="badge badge-stale">INGEN DATA</span>';
+    }
+  }
+}, 1000);
+
+// ═══════════════════════════════════════════════════════
+// LOGG
+// ═══════════════════════════════════════════════════════
+let ackCount = 0;
+const MAX_LOG = 60;
+
+function addLog(cls, text) {
+  const panel = document.getElementById('log-panel');
+  const div   = document.createElement('div');
+  div.className  = `log-entry ${cls}`;
+  div.textContent = `${new Date().toTimeString().slice(0,8)} ${text}`;
+  panel.insertBefore(div, panel.firstChild);
+  while (panel.children.length > MAX_LOG) panel.removeChild(panel.lastChild);
+  document.getElementById('footer-log').textContent = text;
+}
+
+// ═══════════════════════════════════════════════════════
+// PARSE BOAT_STATUS
+// ═══════════════════════════════════════════════════════
+function handleBoatStatus(d) {
+  lastBoatAt = Date.now();
+
+  // Mode badge
+  const modeEl = document.getElementById('mode-badge');
+  if (d.mode === 1)      modeEl.innerHTML = '<span class="badge badge-normal">NORMAL</span>';
+  else if (d.mode === 2) modeEl.innerHTML = '<span class="badge badge-failsafe">FAILSAFE</span>';
+  else                   modeEl.innerHTML = `<span class="badge badge-unknown">MODUS ${d.mode}</span>`;
+
+  // Seq / batteri
+  document.getElementById('seq-val').textContent = d.seq;
+  document.getElementById('bat-val').textContent = d.batteryMv === 0 ? 'N/A' : d.batteryMv;
+
+  // GPS
+  document.getElementById('sats-val').textContent = d.sats;
+  document.getElementById('alt-val').textContent  = d.alt;
+  if (isValidLatLon(d.lat, d.lon)) {
+    document.getElementById('lat-val').textContent = d.lat.toFixed(6);
+    document.getElementById('lon-val').textContent = d.lon.toFixed(6);
+    updateBoatMap(d.lat, d.lon);
+  } else {
+    document.getElementById('lat-val').textContent = 'UGYLDIG';
+    document.getElementById('lon-val').textContent = 'UGYLDIG';
+  }
+
+  // Kontroll
+  document.getElementById('motor-val').textContent  = d.motor;
+  document.getElementById('rudder-val').textContent = d.rudder;
+  updateCtrlBar('motor-bar',  d.motor,  100);
+  updateCtrlBar('rudder-bar', d.rudder, 100);
+
+  // Vann
+  updateWater(d.water);
+
+  // Kompass + fart
+  updateCompass(d.headingDeg, d.courseDeg);
+  updateSpeed(d.speedMS);
+
+  // IMU
+  const roll = d.rollDeg, pitch = d.pitchDeg, yaw = d.yawDeg;
+  document.getElementById('roll-val').textContent  = roll.toFixed(1)  + '°';
+  document.getElementById('pitch-val').textContent = pitch.toFixed(1) + '°';
+  document.getElementById('yaw-val').textContent   = yaw.toFixed(1)   + '°';
+  const rollPct = Math.min(Math.max((roll + 90) / 180 * 100, 0), 100);
+  document.getElementById('roll-bar').style.width  = rollPct + '%';
+  updateGyro(roll, pitch);
+
+  // Signal
+  updateSignal(d.rssi, d.snr);
+
+  // History
+  pushHistory('rssi',   d.rssi);
+  pushHistory('snr',    d.snr);
+  pushHistory('water',  d.water);
+  pushHistory('speed',  d.speedMS);
+  pushHistory('motor',  d.motor);
+  pushHistory('rudder', d.rudder);
+}
+
+// ═══════════════════════════════════════════════════════
+// PARSE SURVIVAL
+// ═══════════════════════════════════════════════════════
+function handleSurvival(d) {
+  lastSurvivalAt = Date.now();
+  document.getElementById('surv-mode').textContent  = d.mode;
+  document.getElementById('surv-sats').textContent  = d.sats;
+  document.getElementById('surv-rssi').textContent  = `${d.rssi} dBm / ${d.snr.toFixed(1)} dB`;
+  document.getElementById('surv-water').textContent = d.water;
+  if (d.lat !== 0 && d.lon !== 0) updateSurvivalMap(d.lat, d.lon);
+}
+
+// ═══════════════════════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════════════════════
+function connect() {
+  const ws  = new WebSocket('ws://127.0.0.1:5000/ws');
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('status-text');
+
+  ws.onopen = () => {
+    dot.classList.add('connected');
+    txt.textContent = 'TILKOBLET';
+  };
+
+  ws.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+
+    // Batch: backend kan sende en array av meldinger
+    const msgs = Array.isArray(msg) ? msg : [msg];
+
+    msgs.forEach(d => {
+      if (!d || !d.packet) return;
+      switch (d.packet) {
+        case 'BOAT_STATUS': handleBoatStatus(d); break;
+        case 'SURVIVAL':    handleSurvival(d);   break;
+        case 'ACK':
+          ackCount++;
+          document.getElementById('ack-count').textContent = `ACK: ${ackCount}`;
+          addLog('log-ack', `ACK millis=${d.millis} rssi=${d.rssi} snr=${d.snr}`);
+          break;
+        case 'ERROR':
+          addLog('log-err', `ERR ${d.raw}`);
+          break;
+        case 'UNKNOWN':
+          addLog('log-unk', `UNK src=${d.src} type=${d.type} len=${d.len}`);
+          break;
+      }
+    });
+  };
+
+  ws.onclose = () => {
+    dot.classList.remove('connected');
+    txt.textContent = 'FRAKOBLET – PRØVER IGJEN…';
+    setTimeout(connect, 3000);
+  };
+  ws.onerror = () => ws.close();
+}
+
+connect();
+</script>
+</body>
+</html>

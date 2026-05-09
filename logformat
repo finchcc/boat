@@ -1,0 +1,7 @@
+timestamp | boat_millis | seq | mode | batteryMv | motor | rudder |
+boat_lat | boat_lon | boat_alt | boat_sats |
+headingDeg | courseDeg | speedMS |
+rollDeg | pitchDeg | yawDeg |
+boat_water | boat_rssi | boat_snr |
+surv_millis | surv_mode | surv_sats |
+surv_lat | surv_lon | surv_alt | surv_water | surv_rssi | surv_snr
