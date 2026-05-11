@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_11ba8a764c138be8138f717ffeed00b3 {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_11ba8a764c138be8138f717ffeed00b3" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_11ba8a764c138be8138f717ffeed00b3 = L.map(
+                "map_11ba8a764c138be8138f717ffeed00b3",
+                {
+                    center: [62.4682121, 6.2376174],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 18,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_2767a9ee063437dfc70d6a5a36cdc4fa = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_2767a9ee063437dfc70d6a5a36cdc4fa.addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            var poly_line_65e252ef4bc538770c7baf892d7f8ed3 = L.polyline(
+                [[62.4682121, 6.2376174], [62.4682121, 6.2376189], [62.4682159, 6.2376179], [62.4682159, 6.2376141], [62.4682159, 6.2376146], [62.4682159, 6.237616], [62.4682426, 6.2376184], [62.4682617, 6.2376265], [62.468296, 6.2376251], [62.468296, 6.2376222], [62.468296, 6.2376151], [62.4682807, 6.2376079], [62.4682807, 6.2376041], [62.4682769, 6.2376031], [62.4682769, 6.2376036], [62.4682769, 6.2376031], [62.4682769, 6.2376022], [62.4682769, 6.2376027], [62.4682769, 6.2376146], [62.4684104, 6.2375488], [62.46846, 6.2375469], [62.4684791, 6.2375664], [62.4684944, 6.2375717], [62.4685134, 6.237595], [62.4685325, 6.2376103], [62.4685745, 6.2376427], [62.4685821, 6.2376456], [62.4685897, 6.2376451], [62.4685935, 6.2376446], [62.4685935, 6.2376461], [62.4685554, 6.2376804], [62.4685173, 6.2377314], [62.4685058, 6.237749], [62.4684791, 6.2377581], [62.4684562, 6.2378067], [62.4684333, 6.2378125], [62.4684333, 6.237883], [62.4684333, 6.237905], [62.4684486, 6.2379169], [62.4684295, 6.2379345], [62.4684104, 6.2379231], [62.4683647, 6.2378869], [62.4683265, 6.237864], [62.4682769, 6.2377514], [62.4682617, 6.2377548], [62.4682617, 6.2377247], [62.4682617, 6.2377219], [62.4682579, 6.2377219], [62.4682579, 6.2377152], [62.4682579, 6.2377119], [62.4682502, 6.2377128], [62.4682502, 6.2377152], [62.4682502, 6.2377128], [62.4682502, 6.2377128]],
+                {"bubblingMouseEvents": true, "color": "blue", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "blue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.8, "smoothFactor": 1.0, "stroke": true, "weight": 4}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            poly_line_65e252ef4bc538770c7baf892d7f8ed3.bindTooltip(
+                `<div>
+                     Båtens bevegelse
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_3657f515dbccd1ef9584612ef8514d41 = L.polyline(
+                [[62.4686317, 6.2375936], [62.4686317, 6.237595], [62.4686317, 6.2375946], [62.4686317, 6.2375946], [62.4686317, 6.2375936], [62.4686317, 6.2375931], [62.4686317, 6.2375936], [62.4686317, 6.2375926], [62.4686317, 6.2375926], [62.4686317, 6.2375917], [62.4686317, 6.2375922], [62.4686317, 6.2375922], [62.4686317, 6.2375917], [62.4686317, 6.2375917], [62.4686317, 6.2375912], [62.4686317, 6.2375917], [62.4686317, 6.2375922], [62.4686317, 6.2375926], [62.4686317, 6.2375926], [62.4686317, 6.2375888], [62.4686317, 6.2375874], [62.4686317, 6.2375869], [62.4686317, 6.2375874], [62.4686317, 6.2375869], [62.4686317, 6.237586], [62.4686317, 6.237586], [62.4686317, 6.2375864], [62.4686317, 6.2375874], [62.4686317, 6.2375898], [62.4686317, 6.2375907], [62.4686317, 6.2375931], [62.4686317, 6.2375946], [62.4686317, 6.2375965], [62.4686317, 6.2375979], [62.4686317, 6.2376012], [62.4686317, 6.2376027], [62.4686317, 6.2376036], [62.4686317, 6.2376046], [62.4686317, 6.2376055], [62.4686317, 6.2376055], [62.4686317, 6.2376055], [62.4686279, 6.237606], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607], [62.4686279, 6.237607]],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "red", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.8, "smoothFactor": 1.0, "stroke": true, "weight": 4}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            poly_line_3657f515dbccd1ef9584612ef8514d41.bindTooltip(
+                `<div>
+                     Rescuepack bevegelse
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var marker_d3e0cdd098f88a5686cfb75bdcf47ef3 = L.marker(
+                [62.4682121, 6.2376174],
+                {
+}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            marker_d3e0cdd098f88a5686cfb75bdcf47ef3.bindTooltip(
+                `<div>
+                     Båt start
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var marker_0882e3ba6b7b4dca590a77298b7f2904 = L.marker(
+                [62.4682502, 6.2377128],
+                {
+}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            marker_0882e3ba6b7b4dca590a77298b7f2904.bindTooltip(
+                `<div>
+                     Båt slutt
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var marker_1b673bee901a48de55cfdcd650443d5a = L.marker(
+                [62.4686317, 6.2375936],
+                {
+}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            marker_1b673bee901a48de55cfdcd650443d5a.bindTooltip(
+                `<div>
+                     Survivor start
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var marker_b681a5c7524c33665a57b75f6018a6c6 = L.marker(
+                [62.4686279, 6.237607],
+                {
+}
+            ).addTo(map_11ba8a764c138be8138f717ffeed00b3);
+        
+    
+            marker_b681a5c7524c33665a57b75f6018a6c6.bindTooltip(
+                `<div>
+                     Survivor slutt
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+</script>
+</html>
